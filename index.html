@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10172b">
+<title>FluentMate AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10172b;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px 20px;background:#18233d;border-bottom:1px solid #293653}
+.logo{font-size:23px;font-weight:bold;color:#8db8ff}
+header p{color:#aab8d1;font-size:13px}
+main{max-width:600px;margin:auto;padding:20px}
+h2{font-size:23px;margin-bottom:6px}
+.sub{color:#aab8d1;font-size:14px}
+.panel{background:#1a2742;border:1px solid #30415f;border-radius:18px;padding:17px;margin-top:18px}
+.chat{height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.msg{padding:12px 14px;border-radius:14px;max-width:88%;line-height:1.5;font-size:14px;white-space:pre-wrap}
+.ai{background:#2a3d61;align-self:flex-start}
+.me{background:#2859a5;align-self:flex-end}
+.who{font-size:10px;color:#b8d1ff;margin-bottom:5px}
+input{width:100%;padding:15px;border-radius:12px;border:1px solid #405273;background:#111c32;color:white;font-size:15px}
+button{border:0;border-radius:12px;padding:13px 16px;font-weight:bold;cursor:pointer}
+.send{background:#568cff;color:white}
+.mic{background:#233c65;color:#fff}
+.speak{background:#243a32;color:#9af0bc}
+.controls{display:flex;gap:8px;margin-top:10px}
+.controls button{flex:1}
+.small{font-size:12px;color:#aab8d1;line-height:1.5}
+.tag{display:inline-block;background:#293f65;padding:7px 10px;border-radius:20px;font-size:12px;color:#c9dcff}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">✦ FluentMate AI</div>
+ <p>Your Personal English Speaking Coach</p>
+</header>
+<main>
+ <span class="tag">BEGINNER • PEMULA</span>
+ <h2>Let's Speak English! 🇬🇧</h2>
+ <p class="sub">Practice every day. Improve step by step.</p>
+
+ <section class="panel">
+  <div style="font-weight:bold;margin-bottom:12px">💬 English Conversation</div>
+  <div class="chat" id="chat">
+   <div class="msg ai">
+    <div class="who">FLUENTMATE AI</div>
+    Hello! 👋 I'm your English coach.
+    Let's practice English together!
+
+    First question:
+    What is your name?
+
+    (Siapa namamu?)
+   </div>
+  </div>
+  <p class="small" id="status">Ready to practice. Tekan mikrofon untuk berbicara.</p>
+  <input id="message" placeholder="Type your answer in English...">
+  <div class="controls">
+   <button class="mic" id="mic">🎙️ Speak</button>
+   <button class="send" id="send">Send ➤</button>
+  </div>
+  <div class="controls">
+   <button class="speak" id="repeat">🔊 Repeat AI voice</button>
+  </div>
+ </section>
+
+ <section class="panel">
+  <b>📚 Daily Beginner Practice</b>
+  <p class="small">Today's topic: Introducing Yourself</p>
+  <p>Hello = Halo</p>
+  <p>My name is... = Nama saya...</p>
+  <p>Nice to meet you = Senang bertemu denganmu</p>
+  <p>How are you? = Apa kabar?</p>
+ </section>
+
+ <p class="small" style="text-align:center;margin-top:24px">
+  FluentMate AI • Learn English with confidence ❤️
+ </p>
+</main>
+
+<script>
+const chat=document.getElementById('chat');
+const input=document.getElementById('message');
+const statusText=document.getElementById('status');
+let lastAI="Hello! I'm your English coach. What is your name?";
+
+function addMessage(text,type){
+ const div=document.createElement('div');
+ div.className='msg '+type;
+ if(type==='ai'){
+  const who=document.createElement('div');
+  who.className='who';
+  who.textContent='FLUENTMATE AI';
+  div.appendChild(who);
+ }
+ div.appendChild(document.createTextNode(text));
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function speak(text){
+ if(!('speechSynthesis' in window)){
+  statusText.textContent='Voice is not supported in this browser.';
+  return;
+ }
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang='en-US';
+ utterance.rate=0.85;
+ speechSynthesis.speak(utterance);
+}
+
+async function sendMessage(){
+ const text=input.value.trim();
+ if(!text)return;
+ addMessage(text,'me');
+ input.value='';
+ statusText.textContent='AI is thinking...';
+
+ try{
+  const response=await fetch('/api/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message:text})
+  });
+  if(!response.ok)throw new Error('Backend not ready');
+  const data=await response.json();
+  const reply=data.reply;
+  if(!reply)throw new Error('Empty response');
+  lastAI=reply;
+  addMessage(reply,'ai');
+  statusText.textContent='Your turn! Keep practicing.';
+  speak(reply);
+ }catch(error){
+  const reply="Great effort! Keep practicing. 😊\n\nYour answer: "+text+"\n\nAI connection is not set up yet. We will connect your AI brain in the next steps.\n\n(Koneksi AI sedang kita siapkan.)";
+  lastAI=reply;
+  addMessage(reply,'ai');
+  statusText.textContent='Practice mode • AI connection coming next.';
+ }
+}
+
+document.getElementById('send').addEventListener('click',sendMessage);
+input.addEventListener('keydown',e=>{
+ if(e.key==='Enter')sendMessage();
+});
+document.getElementById('repeat').addEventListener('click',()=>speak(lastAI));
+
+document.getElementById('mic').addEventListener('click',()=>{
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  statusText.textContent='Voice recognition is not supported. Try Chrome on Android.';
+  return;
+ }
+ const recognition=new SpeechRecognition();
+ recognition.lang='en-US';
+ recognition.interimResults=false;
+ recognition.onstart=()=>statusText.textContent='Listening... Speak in English!';
+ recognition.onresult=e=>{
+  input.value=e.results[0][0].transcript;
+  statusText.textContent='Speech captured! Press Send.';
+ };
+ recognition.onerror=()=>statusText.textContent='Microphone error. Check microphone permission.';
+ recognition.onend=()=>{};
+ recognition.start();
+});
+</script>
+</body>
+</html>
